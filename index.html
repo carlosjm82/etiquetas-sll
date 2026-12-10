@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Etiquetas Dymo SLL</title>
+<meta name="claude:search" content="Herramienta para armar etiquetas de precio, con o sin código de barras EAN-13 según el almacén, para una impresora Dymo de etiquetas pequeñas de 13 x 25 mm. Se buscan productos o se escanean códigos, se ponen cantidades y se descarga un PDF con una etiqueta por página, con el logo y el nombre del producto en la cara opuesta. Parece un mostrador de despacho con vista previa de etiquetas a escala.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: herramienta de bodega, tranquila y precisa.
+   IDEA: el rollo de etiquetas de la Dymo: tiras blancas que salen en dos columnas.
+   PICTURE: la vista previa de las etiquetas reales, a escala ampliada.
+   COLOUR and TYPE: blanco, tinta negra y dorado acero; Jost.
+   LAYOUT: lista del despacho a la izquierda, rollo de etiquetas a la derecha; apilado en móvil. */
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f2,#121212);--card:light-dark(#fff,#1d1d1d);--ink:light-dark(#151515,#f1efe9);--mute:light-dark(#6b6862,#a7a39a);--line:light-dark(#e3e0d8,#333);--gold:light-dark(#9a7420,#d6ad55);--gold2:light-dark(#f3ead2,#3a2f17)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Jost,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 16px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:22px max(4vw,16px) 6px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between}
+h1{font-size:32px;line-height:1.05;margin:0;font-weight:600;letter-spacing:-.01em}
+header p{margin:0;color:var(--mute);font-size:14px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;padding:14px max(4vw,16px) 40px;max-width:1240px;margin:0 auto}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+h2{font-size:20px;margin:0 0 10px;font-weight:600}
+.field{display:flex;gap:8px}
+.field input{flex:1;height:48px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 14px;font-size:16px}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.res{list-style:none;margin:10px 0 0;padding:0;max-height:260px;overflow:auto;border-top:1px solid var(--line)}
+.res li{display:flex;align-items:center;gap:10px;padding:6px 2px;border-bottom:1px solid var(--line)}
+.res li span{flex:1;font-size:15px}
+.res small,.cart small{color:var(--mute);font-size:13px;display:block}
+.tag{font-size:12px;border-radius:6px;padding:1px 6px;background:var(--gold2);color:var(--gold);margin-left:6px}
+.add{min-height:40px;width:44px;padding:0;font-size:22px;line-height:1}
+details{margin-top:14px}summary{cursor:pointer;color:var(--gold);font-weight:500;min-height:32px}
+textarea{width:100%;min-height:110px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:10px;font-size:15px;margin-top:8px}
+.cart{list-style:none;margin:0;padding:0}
+.cart li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.qty{display:flex;align-items:center;gap:4px}
+.qty button{min-height:36px;width:36px;padding:0}
+.qty input{width:52px;height:36px;text-align:center;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px}
+.x{min-height:36px;width:36px;padding:0;color:var(--mute)}
+.empty{color:var(--mute);padding:16px 0;margin:0}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:14px}
+.big{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600;padding:0 22px}
+.big:disabled{opacity:.4;cursor:default}
+#msg{font-size:14px;color:var(--gold);min-height:21px;margin:8px 0 0}
+</style>
+<header>
+  <h1>Etiquetas Dymo · Sofía Llanos</h1>
+  <p>Rollo S0722530 · etiqueta de joyería 25 × 23 mm, 2 caras · precios de Shopify al 9-dic-2026</p>
+</header>
+<main class="wrap">
+  <section class="card">
+    <h2>1 · Arma el despacho</h2>
+    <form class="field" id="f"><input id="q" placeholder="Busca por nombre o escanea el código" autocomplete="off" aria-label="Buscar producto"></form>
+    <p class="hint">Con lector de códigos: escanea y se suma 1 etiqueta. Con Enter agregas el primer resultado.</p>
+    <ul class="res" id="res"></ul>
+    <details>
+      <summary>Pegar una lista (código y cantidad)</summary>
+      <textarea id="paste" placeholder="9010040020013  3&#10;9010010030011  2"></textarea>
+      <div class="bar"><span class="hint">Una línea por producto. Sirve copiar dos columnas desde la hoja.</span><button id="pasteBtn" type="button">Agregar lista</button></div>
+    </details>
+  </section>
+  <style>
+  .roll{background:light-dark(#e9e6df,#0b0b0b);border-radius:12px;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-height:340px;overflow:auto;margin-bottom:12px}
+  .lbl{background:#fff;border-radius:6px;box-shadow:0 1px 0 rgba(0,0,0,.15);aspect-ratio:25/13;position:relative}
+  .lbl svg{position:absolute;inset:0;width:100%;height:100%}
+  .lbl b{position:absolute;top:3px;right:5px;font-size:11px;color:#9a7420;font-weight:600}
+  .pair{display:grid;grid-template-columns:1fr;background:#fff;border-radius:6px;box-shadow:0 1px 0 rgba(0,0,0,.15)}.pair .lbl{box-shadow:none;border-radius:0}.pair .gap{border-top:1px dashed #c9c4b8}
+  .lbl img{position:absolute;left:20%;width:60%;top:50%;transform:translateY(-50%)}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}.seg label{position:relative;cursor:pointer}.seg input{position:absolute;opacity:0}.seg span{display:block;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px;background:var(--bg)}.seg b{display:block;font-weight:600}.seg small{color:var(--mute);font-size:13px;display:block;line-height:1.3}.seg input:checked+span{border-color:var(--gold);background:var(--gold2);box-shadow:inset 0 0 0 1px var(--gold)}.seg input:focus-visible+span{outline:2px solid var(--gold);outline-offset:2px}
+  @media(max-width:420px){.seg{grid-template-columns:1fr}}
+  .opts{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 12px;font-size:15px}.opts label{display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer}.opts input{width:20px;height:20px;accent-color:var(--gold)}
+  .rollEmpty{grid-column:1/-1;color:var(--mute);text-align:center;padding:30px 10px;margin:0}
+  </style>
+  <section class="card">
+    <h2>2 · Revisa y descarga</h2>
+    <div class="seg" role="radiogroup" aria-label="Almacén"><label><input type="radio" name="store" value="dm" checked><span><b>Dulce Menta</b><small>Logo + nombre · precio + código de barras</small></span></label><label><input type="radio" name="store" value="ot"><span><b>Otros almacenes</b><small>Logo · precio + nombre, sin código</small></span></label></div>
+    <div class="opts"><label><input type="checkbox" id="wl" checked> Las dos caras en la misma etiqueta</label><label><input type="checkbox" id="lf" checked> Logo arriba</label><label>Separación entre caras <input id="sep" type="number" min="0" max="10" step="0.5" value="0" style="width:64px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);text-align:center"> mm</label><label>Rotación <select id="rot" style="height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px"><option value="0">0°</option><option value="90" selected>90°</option><option value="180">180°</option><option value="270">270°</option></select></label><label><input type="checkbox" id="thin" checked> Adelgazar barras</label><label>Correr a los lados <input id="dx" type="number" min="-5" max="5" step="0.25" value="-1" style="width:70px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);text-align:center"> mm</label><span class="hint" id="psz" style="margin:0;align-self:center"></span></div>
+    <img id="logoImg" alt="" hidden>
+    <div class="roll" id="roll"><p class="rollEmpty">Aquí aparecen las etiquetas a escala.</p></div>
+    <ul class="cart" id="cart"></ul>
+    <div class="bar">
+      <span class="num" id="tot">0 etiquetas</span>
+      <span style="display:flex;gap:8px;flex-wrap:wrap"><button id="clr" type="button">Vaciar</button><button id="pdf" class="big" type="button" disabled>Descargar PDF</button></span>
+    </div>
+    <p id="msg" role="status"></p>
+    <p class="hint">Imprime desde Adobe Acrobat en la Dymo con el papel «11353 Multi-Purpose», a tamaño real (100 %), sin ajustar a la página. Cada página es una etiqueta completa con sus dos caras (logo y nombre / precio y código), girada 90° para que cada cara quede a lo largo de su mitad. En el Mac usa un tamaño de papel personalizado igual al que indica «Papel», con márgenes en 0, escala 100 %. </p>
+  </section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+{
+const D=[["9010010010013","Aftí Hoops Dorado",230000,"a"],["9010010010020","Aftí Hoops Plateado",230000,"u"],["9010010010037","Aftí Hoops Rosado",230000,"a"],["9010010020012","Big Hoops Dorado",195000,"u"],["9010010020029","Big Hoops Plateado",195000,"d"],["9010010020036","Big Hoops Rosado",195000,"d"],["9010010020043","Big Hoops Negro",195000,"u"],["9010010030011","Chunky Hoops Dorado",240000,"a"],["9010010030028","Chunky Hoops Plateado",240000,"a"],["9010010030035","Chunky Hoops Rosado",240000,"a"],["9010010030042","Chunky Hoops Negro",240000,"a"],["9010010030059","Chunky Hoops Holographic",240000,"a"],["9010010040010","Faira Hoops Dorado",280000,"d"],["9010010040027","Faira Hoops Plateado",280000,"d"],["9010010040034","Faira Hoops Rosado",280000,"d"],["9010010040041","Faira Hoops Negro",196000,"u"],["9010010050019","Fixi Hoops Dorado",210000,"a"],["9010010050026","Fixi Hoops Plateado",210000,"a"],["9010010050033","Fixi Hoops Rosado",210000,"a"],["9010010050040","Fixi Hoops Negro",210000,"a"],["9010010050057","Fixi Hoops Holographic",210000,"a"],["9010010050064","Fixi Hoops Dorado + Azul",235000,"a"],["9010010050071","Fixi Hoops Dorado + Blanco",235000,"a"],["9010010050088","Fixi Hoops Plateado + Amarillo",235000,"a"],["9010010050095","Fixi Hoops Plateado + Café",235000,"a"],["9010010060018","Gothik Hoops Dorado",180000,"u"],["9010010060025","Gothik Hoops Plateado",180000,"u"],["9010010060032","Gothik Hoops Rosado",180000,"u"],["9010010060049","Gothik Hoops Negro",180000,"u"],["9010010070017","Idis Hoops Dorado",198000,"a"],["9010010070024","Idis Hoops Plateado",198000,"u"],["9010010070031","Idis Hoops Rosado",198000,"a"],["9010010070048","Idis Hoops Negro",198000,"a"],["9010010070055","Idis Hoops Holographic",198000,"u"],["9010010080016","Kari Hoops Dorado",189000,"a"],["9010010080023","Kari Hoops Plateado",189000,"a"],["9010010080030","Kari Hoops Rosado",189000,"a"],["9010010080047","Kari Hoops Negro",189000,"a"],["9010010090015","Klos Hoops Dorado",198000,"u"],["9010010090022","Klos Hoops Plateado",198000,"a"],["9010010090039","Klos Hoops Rosado",198000,"u"],["9010010090046","Klos Hoops Negro",198000,"a"],["9010010100011","Kri Hoops Dorado",125000,"u"],["9010010100028","Kri Hoops Plateado",125000,"a"],["9010010100035","Kri Hoops Rosado",125000,"a"],["9010010100042","Kri Hoops Negro",125000,"a"],["9010010110010","Lariki Hoops Dorado",180000,"a"],["9010010110027","Lariki Hoops Plateado",180000,"a"],["9010010110034","Lariki Hoops Rosado",180000,"a"],["9010010110041","Lariki Hoops Negro",180000,"a"],["9010010110058","Lariki Hoops Holographic",180000,"a"],["9010010110065","Lariki Hoops Dorado + Blanco",210000,"a"],["9010010110072","Lariki Hoops Dorado + Café",210000,"a"],["9010010110089","Lariki Hoops Plateado + Azul",210000,"a"],["9010010110096","Lariki Hoops Plateado + Blanco",210000,"a"],["9010010120019","Lika Hoops Dorado",250000,"d"],["9010010120026","Lika Hoops Plateado",250000,"d"],["9010010120033","Lika Hoops Rosado",250000,"d"],["9010010120040","Lika Hoops Negro",250000,"u"],["9010010130018","Menik Hoops Dorado",230000,"a"],["9010010130025","Menik Hoops Plateado",230000,"a"],["9010010130032","Menik Hoops Rosado",230000,"a"],["9010010130049","Menik Hoops Negro",230000,"a"],["9010010130056","Menik Hoops Holographic",230000,"a"],["9010010140017","Mini Hoops Dorado",135000,"a"],["9010010140024","Mini Hoops Plateado",135000,"d"],["9010010140031","Mini Hoops Rosado",135000,"d"],["9010010140048","Mini Hoops Negro",135000,"a"],["9010010150016","Nitis Hoops Dorado",240000,"d"],["9010010150023","Nitis Hoops Plateado",240000,"d"],["9010010150030","Nitis Hoops Rosado",240000,"d"],["9010010150047","Nitis Hoops Negro",240000,"u"],["9010010160015","Poly Hoops Dorado",135000,"a"],["9010010160022","Poly Hoops Plateado",135000,"a"],["9010010160039","Poly Hoops Rosado",135000,"a"],["9010010160046","Poly Hoops Negro",135000,"a"],["9010010160053","Poly Hoops Holographic",135000,"a"],["9010010170014","Small Chunky Hoops Dorado",150000,"a"],["9010010170021","Small Chunky Hoops Plateado",150000,"a"],["9010010170038","Small Chunky Hoops Rosado",150000,"a"],["9010010170045","Small Chunky Hoops Negro",150000,"a"],["9010010170052","Small Chunky Hoops Holographic",150000,"a"],["9010010180013","Small Hoops Dorado",150000,"d"],["9010010180020","Small Hoops Rosado",150000,"d"],["9010010180037","Small Hoops Negro",150000,"a"],["9010010190012","Small Thin Hoops Dorado",130000,"a"],["9010010190029","Small Thin Hoops Plateado",130000,"a"],["9010010190036","Small Thin Hoops Rosado",130000,"a"],["9010010190043","Small Thin Hoops Negro",130000,"a"],["9010010200018","Tera Hoops Dorado",320000,"a"],["9010010200025","Tera Hoops Plateado",320000,"a"],["9010010200032","Tera Hoops Rosado",320000,"a"],["9010010200049","Tera Hoops Negro",320000,"a"],["9010010210017","Tikos Hoops Dorado",198000,"a"],["9010010210024","Tikos Hoops Plateado",198000,"a"],["9010010210031","Tikos Hoops Rosado",198000,"a"],["9010010210048","Tikos Hoops Negro",198000,"a"],["9010020010010","Aplos Earcuff Dorado",105000,"a"],["9010020010027","Aplos Earcuff Plateado",105000,"a"],["9010020010034","Aplos Earcuff Rosado",105000,"a"],["9010020010041","Aplos Earcuff Negro",105000,"a"],["9010020020019","Basic Earcuff Dorado",105000,"a"],["9010020020026","Basic Earcuff Plateado",105000,"a"],["9010020020033","Basic Earcuff Rosado",105000,"a"],["9010020020040","Basic Earcuff Negro",105000,"a"],["9010020020057","Basic Earcuff Holographic",105000,"d"],["9010020030018","Chunky Earcuff Dorado",105000,"a"],["9010020030025","Chunky Earcuff Plateado",105000,"a"],["9010020030032","Chunky Earcuff Rosado",105000,"a"],["9010020030049","Chunky Earcuff Negro",105000,"a"],["9010020030056","Chunky Earcuff Holographic",105000,"a"],["9010020030063","Chunky Earcuff Dorado + Azul",125000,"a"],["9010020030070","Chunky Earcuff Dorado + Blanco",125000,"a"],["9010020030087","Chunky Earcuff Plateado + Amarillo",125000,"a"],["9010020030094","Chunky Earcuff Plateado + Blanco",125000,"a"],["9010020040017","Extra Chunky Earcuff Dorado",125000,"a"],["9010020040024","Extra Chunky Earcuff Plateado",125000,"a"],["9010020040031","Extra Chunky Earcuff Rosado",125000,"a"],["9010020040048","Extra Chunky Earcuff Negro",125000,"a"],["9010020040055","Extra Chunky Earcuff Holographic",125000,"a"],["9010020050016","Flat Earcuff Dorado",98000,"a"],["9010020050023","Flat Earcuff Plateado",98000,"a"],["9010020050030","Flat Earcuff Rosado",98000,"a"],["9010020050047","Flat Earcuff Negro",98000,"a"],["9010020060015","Klos Earcuff Dorado",160000,"a"],["9010020060022","Klos Earcuff Plateado",160000,"a"],["9010020060039","Klos Earcuff Rosado",160000,"a"],["9010020060046","Klos Earcuff Negro",160000,"a"],["9010020070014","Lika Earcuff Dorado",98000,"u"],["9010020070021","Lika Earcuff Plateado",98000,"d"],["9010020070038","Lika Earcuff Rosado",98000,"a"],["9010020070045","Lika Earcuff Negro",98000,"a"],["9010020080013","Nethos Maxi Earcuff Dorado",195000,"a"],["9010020080020","Nethos Maxi Earcuff Plateado",195000,"a"],["9010020080037","Nethos Maxi Earcuff Rosado",195000,"a"],["9010020080044","Nethos Maxi Earcuff Negro",195000,"a"],["9010020080051","Nethos Maxi Earcuff Holographic",195000,"a"],["9010020080068","Nethos Maxi Earcuff Dorado Plateado",195000,"a"],["9010020090012","Nethos Midi Earcuff Dorado",180000,"a"],["9010020090029","Nethos Midi Earcuff Plateado",180000,"a"],["9010020090036","Nethos Midi Earcuff Rosado",180000,"a"],["9010020090043","Nethos Midi Earcuff Negro",180000,"a"],["9010020090050","Nethos Midi Earcuff Holographic",180000,"a"],["9010020090067","Nethos Midi Earcuff Dorado Plateado",180000,"a"],["9010020100018","Nethos Mini Earcuff Dorado",155000,"u"],["9010020100025","Nethos Mini Earcuff Plateado",155000,"u"],["9010020100032","Nethos Mini Earcuff Rosado",155000,"u"],["9010020100049","Nethos Mini Earcuff Negro",155000,"a"],["9010020100056","Nethos Mini Earcuff Holographic",155000,"u"],["9010020100063","Nethos Mini Earcuff Dorado Plateado",155000,"u"],["9010020110017","Nethos Trio Earcuff Dorado",170000,"a"],["9010020110024","Nethos Trio Earcuff Plateado",170000,"a"],["9010020110031","Nethos Trio Earcuff Rosado",170000,"a"],["9010020110048","Nethos Trio Earcuff Negro",170000,"a"],["9010020110055","Nethos Trio Earcuff Holographic",170000,"d"],["9010020110062","Nethos Trio Earcuff Dorado Plateado",170000,"a"],["9010020120016","Nitis Earcuff Dorado",150000,"a"],["9010020120023","Nitis Earcuff Plateado",150000,"u"],["9010020120030","Nitis Earcuff Rosado",150000,"a"],["9010020120047","Nitis Earcuff Negro",150000,"a"],["9010020130015","Pitika Earcuff Dorado",105000,"u"],["9010020130022","Pitika Earcuff Plateado",105000,"u"],["9010020130039","Pitika Earcuff Rosado",105000,"d"],["9010020130046","Pitika Earcuff Negro",105000,"d"],["9010020140014","Roda Earcuff Dorado",179000,"a"],["9010020140021","Roda Earcuff Plateado",179000,"a"],["9010020140038","Roda Earcuff Rosado",179000,"a"],["9010020140045","Roda Earcuff Negro",179000,"a"],["9010020150013","Tonat Earcuff Dorado",98000,"a"],["9010020150020","Tonat Earcuff Plateado",98000,"a"],["9010020150037","Tonat Earcuff Rosado",98000,"a"],["9010020150044","Tonat Earcuff Negro",98000,"a"],["9010020150051","Tonat Earcuff Holographic",98000,"d"],["9010030010017","Aretes Bastoni Dorado",160000,"d"],["9010030010024","Aretes Bastoni Plateado",160000,"d"],["9010030010031","Aretes Bastoni Rosado",160000,"d"],["9010030010048","Aretes Bastoni Negro",160000,"u"],["9010030020016","Aretes Bastoni Mini Dorado",135000,"a"],["9010030020023","Aretes Bastoni Mini Plateado",135000,"a"],["9010030020030","Aretes Bastoni Mini Rosado",135000,"a"],["9010030020047","Aretes Bastoni Mini Negro",135000,"a"],["9010030030015","Aretes Diplo Dorado",160000,"u"],["9010030030022","Aretes Diplo Plateado",160000,"d"],["9010030030039","Aretes Diplo Rosado",160000,"d"],["9010030030046","Aretes Diplo Negro",160000,"d"],["9010030040014","Aretes Kopik Mini Dorado",115000,"a"],["9010030040021","Aretes Kopik Mini Plateado",115000,"a"],["9010030040038","Aretes Kopik Mini Rosado",115000,"a"],["9010030040045","Aretes Kopik Mini Negro",115000,"a"],["9010030050013","Aretes Kyvos Dorado",105000,"a"],["9010030050020","Aretes Kyvos Plateado",105000,"a"],["9010030050037","Aretes Kyvos Rosado",105000,"a"],["9010030050044","Aretes Kyvos Negro",105000,"a"],["9010030060012","Aretes Kyvos Mini Dorado",98000,"a"],["9010030060029","Aretes Kyvos Mini Plateado",98000,"a"],["9010030060036","Aretes Kyvos Mini Rosado",98000,"a"],["9010030060043","Aretes Kyvos Mini Negro",98000,"a"],["9010030070011","Aretes Maxi Saka Dorado",195000,"a"],["9010030070028","Aretes Maxi Saka Plateado",195000,"a"],["9010030070035","Aretes Maxi Saka Rosado",195000,"a"],["9010030070042","Aretes Maxi Saka Negro",195000,"a"],["9010030070059","Aretes Maxi Saka Holographic",195000,"a"],["9010030080010","Aretes Ravdo Dorado",160000,"a"],["9010030080027","Aretes Ravdo Plateado",160000,"u"],["9010030080034","Aretes Ravdo Rosado",160000,"u"],["9010030080041","Aretes Ravdo Negro",160000,"a"],["9010030090019","Aretes Saka Plateado",170000,"a"],["9010030090026","Aretes Saka Negro",170000,"a"],["9010030090033","Aretes Saka Holographic",170000,"a"],["9010030100015","Aretes Xylo Dorado",160000,"a"],["9010030100022","Aretes Xylo Plateado",160000,"a"],["9010030100039","Aretes Xylo Rosado",160000,"u"],["9010030100046","Aretes Xylo Negro",160000,"a"],["9010040010014","Anillo Arkidia Negro / Talla 4",80000,"d"],["9010040020013","Anillo Idis Dorado / Talla 5",210000,"a"],["9010040020020","Anillo Idis Dorado / Talla 6",210000,"a"],["9010040020037","Anillo Idis Dorado / Talla 7",210000,"a"],["9010040020044","Anillo Idis Dorado / Talla 8",210000,"a"],["9010040020051","Anillo Idis Plateado / Talla 5",210000,"a"],["9010040020068","Anillo Idis Plateado / Talla 6",210000,"a"],["9010040020075","Anillo Idis Plateado / Talla 7",210000,"a"],["9010040020082","Anillo Idis Plateado / Talla 8",210000,"a"],["9010040020099","Anillo Idis Rosado / Talla 5",210000,"a"],["9010040020105","Anillo Idis Rosado / Talla 6",210000,"a"],["9010040020112","Anillo Idis Rosado / Talla 7",210000,"a"],["9010040020129","Anillo Idis Rosado / Talla 8",210000,"a"],["9010040030012","Anillo Klos Dorado / Talla 6",210000,"a"],["9010040030029","Anillo Klos Dorado / Talla 7",210000,"a"],["9010040030036","Anillo Klos Dorado / Talla 8",210000,"a"],["9010040030043","Anillo Klos Plateado / Talla 6",210000,"a"],["9010040030050","Anillo Klos Plateado / Talla 7",210000,"a"],["9010040030067","Anillo Klos Plateado / Talla 8",210000,"a"],["9010040030074","Anillo Klos Rosado / Talla 6",210000,"a"],["9010040030081","Anillo Klos Rosado / Talla 7",210000,"a"],["9010040030098","Anillo Klos Rosado / Talla 8",210000,"a"],["9010040030104","Anillo Klos Negro / Talla 6",210000,"a"],["9010040030111","Anillo Klos Negro / Talla 7",210000,"a"],["9010040030128","Anillo Klos Negro / Talla 8",210000,"a"],["9010050010011","Chunky Choker Dorado",395000,"d"],["9010050010028","Chunky Choker Plateado",395000,"d"],["9010050010035","Chunky Choker Rosado",360000,"d"],["9010050020010","Collar Alys Dorado",260000,"d"],["9010050020027","Collar Alys Plateado",260000,"d"],["9010050020034","Collar Alys Rosado",260000,"d"],["9010050020041","Collar Alys Negro",260000,"d"],["9010050020058","Collar Alys Dorado Plateado",260000,"d"],["9010050020065","Collar Alys Plateado Negro",260000,"d"],["9010050030019","Collar Dylos Dorado",160000,"a"],["9010050030026","Collar Dylos Plateado",160000,"a"],["9010050040018","Collar Fidi Dorado",180000,"a"],["9010050040025","Collar Fidi Plateado",180000,"a"],["9010050040032","Collar Fidi Rosado",180000,"a"],["9010050040049","Collar Fidi Holographic",180000,"a"],["9010050050017","Collar Gothik Dorado",170000,"d"],["9010050050024","Collar Gothik Plateado",170000,"d"],["9010050050031","Collar Gothik Rosado",170000,"a"],["9010050050048","Collar Gothik Negro",170000,"a"],["9010050060016","Collar Hera Dorado",290000,"a"],["9010050060023","Collar Hera Plateado",290000,"a"],["9010050060030","Collar Hera Rosado",290000,"a"],["9010050060047","Collar Hera Negro",290000,"u"],["9010050060054","Collar Hera Holographic",290000,"a"],["9010050070015","Collar Hestia Dorado",260000,"a"],["9010050070022","Collar Hestia Plateado",260000,"a"],["9010050070039","Collar Hestia Rosado",260000,"a"],["9010050070046","Collar Hestia Dorado Plateado",260000,"a"],["9010050070053","Collar Hestia Plateado Negro",260000,"a"],["9010050080014","Collar Koli Dorado",380000,"d"],["9010050080021","Collar Koli Plateado",380000,"d"],["9010050080038","Collar Koli Rosado",380000,"d"],["9010050080045","Collar Koli Negro",380000,"d"],["9010050090013","Collar Kopik Dorado",150000,"a"],["9010050090020","Collar Kopik Plateado",150000,"a"],["9010050090037","Collar Kopik Rosado",150000,"a"],["9010050090044","Collar Kopik Negro",150000,"a"],["9010050100019","Collar Ritini Dorado + Azul",330000,"a"],["9010050100026","Collar Ritini Dorado + Blanco",330000,"a"],["9010050100033","Collar Ritini Plateado + Amarillo",330000,"a"],["9010050100040","Collar Ritini Plateado + Café",330000,"a"],["9010050110018","Collar Syn Rosado",195000,"d"],["9010050110025","Collar Syn Negro",195000,"d"],["9010050120017","Collar Toli Dorado",120000,"a"],["9010050120024","Collar Toli Plateado",120000,"a"],["9010050130016","Collar Zeus Dorado",280000,"a"],["9010050130023","Collar Zeus Plateado",280000,"a"],["9010050130030","Collar Zeus Rosado",280000,"a"],["9010050130047","Collar Zeus Negro",280000,"a"],["9010050130054","Collar Zeus Holographic",280000,"a"],["9010050140015","Lika Choker Rosado",250000,"u"],["9010050140022","Lika Choker Negro",210000,"d"],["9010060010018","Brazalete Alys Dorado / Talla S",205000,"d"],["9010060010025","Brazalete Alys Dorado / Talla M",205000,"d"],["9010060010032","Brazalete Alys Plateado / Talla S",205000,"d"],["9010060010049","Brazalete Alys Plateado / Talla M",205000,"d"],["9010060010056","Brazalete Alys Rosado / Talla S",205000,"u"],["9010060010063","Brazalete Alys Rosado / Talla M",205000,"u"],["9010060010070","Brazalete Alys Negro / Talla S",205000,"a"],["9010060010087","Brazalete Alys Negro / Talla M",205000,"a"],["9010060010094","Brazalete Alys Dorado Plateado / Talla S",205000,"d"],["9010060010100","Brazalete Alys Dorado Plateado / Talla M",205000,"d"],["9010060010117","Brazalete Alys Plateado Negro / Talla S",205000,"u"],["9010060010124","Brazalete Alys Plateado Negro / Talla M",205000,"u"],["9010060020017","Brazalete Chiropé Dorado",250000,"u"],["9010060020024","Brazalete Chiropé Plateado",250000,"d"],["9010060020031","Brazalete Chiropé Rosado",250000,"u"],["9010060030016","Brazalete Hera Dorado / Talla S",225000,"a"],["9010060030023","Brazalete Hera Dorado / Talla M",225000,"a"],["9010060030030","Brazalete Hera Plateado / Talla S",225000,"a"],["9010060030047","Brazalete Hera Plateado / Talla M",225000,"a"],["9010060030054","Brazalete Hera Rosado / Talla S",225000,"a"],["9010060030061","Brazalete Hera Rosado / Talla M",225000,"a"],["9010060030078","Brazalete Hera Negro / Talla S",225000,"a"],["9010060030085","Brazalete Hera Negro / Talla M",225000,"a"],["9010060030092","Brazalete Hera Holographic / Talla S",225000,"a"],["9010060030108","Brazalete Hera Holographic / Talla M",225000,"a"],["9010060040015","Brazalete Lika Dorado",215000,"d"],["9010060040022","Brazalete Lika Plateado",215000,"d"],["9010060040039","Brazalete Lika Rosado",215000,"d"],["9010060040046","Brazalete Lika Negro",215000,"d"],["9010060050014","Brazalete Nestra Dorado",160000,"a"],["9010060050021","Brazalete Nestra Plateado",160000,"a"],["9010060050038","Brazalete Nestra Rosado",160000,"a"],["9010060050045","Brazalete Nestra Negro",160000,"a"],["9010060060013","Brazalete Ritini Dorado",240000,"a"],["9010060060020","Brazalete Ritini Plateado",240000,"a"],["9010060070012","Brazalete Zeus Dorado",210000,"a"],["9010060070029","Brazalete Zeus Plateado",210000,"a"],["9010060070036","Brazalete Zeus Rosado",210000,"a"],["9010060070043","Brazalete Zeus Negro",210000,"a"],["9010060070050","Brazalete Zeus Holographic",210000,"a"],["9010070010015","Karfit Hairpin Dorado",195000,"a"],["9010070010022","Karfit Hairpin Plateado",195000,"a"],["9010070010039","Karfit Hairpin Rosado",195000,"d"],["9010070010046","Karfit Hairpin Negro",195000,"d"],["9010080010012","Dije Letra Dorado / Letra A",45000,"a"],["9010080010029","Dije Letra Dorado / Letra C",45000,"a"],["9010080010036","Dije Letra Dorado / Letra D",45000,"a"],["9010080010043","Dije Letra Dorado / Letra J",45000,"a"],["9010080010050","Dije Letra Dorado / Letra L",45000,"a"],["9010080010067","Dije Letra Dorado / Letra M",45000,"a"],["9010080010074","Dije Letra Dorado / Letra N",45000,"a"],["9010080010081","Dije Letra Dorado / Letra P",45000,"a"],["9010080010098","Dije Letra Dorado / Letra S",45000,"a"],["9010080010104","Dije Letra Dorado / Letra V",45000,"a"],["9010080010111","Dije Letra Plateado / Letra A",45000,"a"],["9010080010128","Dije Letra Plateado / Letra C",45000,"a"],["9010080010135","Dije Letra Plateado / Letra D",45000,"a"],["9010080010142","Dije Letra Plateado / Letra J",45000,"a"],["9010080010159","Dije Letra Plateado / Letra L",45000,"a"],["9010080010166","Dije Letra Plateado / Letra M",45000,"a"],["9010080010173","Dije Letra Plateado / Letra N",45000,"a"],["9010080010180","Dije Letra Plateado / Letra P",45000,"a"],["9010080010197","Dije Letra Plateado / Letra S",45000,"a"],["9010080010203","Dije Letra Plateado / Letra V",45000,"a"],["9010090010019","Tobillera Niko Dorado / Talla S",36000,"d"],["9010090010026","Tobillera Niko Dorado / Talla M",36000,"d"],["9010090010033","Tobillera Niko Plateado / Talla S",36000,"d"],["9010090010040","Tobillera Niko Plateado / Talla M",36000,"d"],["9010090010057","Tobillera Niko Rosado / Talla S",36000,"d"],["9010090010064","Tobillera Niko Rosado / Talla M",36000,"d"],["9010090010071","Tobillera Niko Negro / Talla S",36000,"d"],["9010090010088","Tobillera Niko Negro / Talla M",36000,"d"]];
+const LOGO='data:image/png;base64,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',LR=900/270;
+const BY=new Map(D.map(r=>[r[0],r]));
+const ST={a:'',u:'oculto',d:'borrador'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'$ '+n.toLocaleString('es-CO');
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+
+/* EAN-13 → 95 módulos */
+const L=['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'];
+const R=L.map(p=>[...p].map(b=>b==='1'?'0':'1').join(''));
+const G=R.map(p=>[...p].reverse().join(''));
+const PAR=['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+function bits(c){const d=[...c].map(Number);let s='101';for(let i=1;i<7;i++)s+=(PAR[d[0]][i-1]==='L'?L:G)[d[i]];s+='01010';for(let i=7;i<13;i++)s+=R[d[i]];return s+'101'}
+function valid(c){if(!/^\d{13}$/.test(c))return false;let s=0;for(let i=0;i<12;i++)s+=+c[i]*(i%2?3:1);return (10-s%10)%10===+c[12]}
+/* Geometría en mm (etiqueta 25 × 13) — módulo de 2 puntos a 300 ppp */
+const DOT=25.4/300,M=2*DOT,W=23,H=12.5,X0=Math.round((W-95*M)/2/DOT)*DOT,YT=3.2,YB=9.5,YG=10.1,TY=11.3,PY=2.7;
+function runs(c){const b=bits(c),out=[];for(let i=0;i<95;){if(b[i]==='1'){let j=i;while(b[j]==='1')j++;const guard=i<3||(i>=45&&i<50)||i>=92;out.push([X0+i*M,(j-i)*M-(thin()?DOT:0),guard]);i=j}else i++}return out}
+function wrap(n){n=n.replace(' / ',' · ');const w=n.split(' '),out=[];let cur='';for(const x of w){if((cur+' '+x).trim().length>26&&cur){out.push(cur);cur=x}else cur=(cur+' '+x).trim()}if(cur)out.push(cur);if(out.length>2){out.length=2;out[1]=out[1].slice(0,24)+'…'}return out}
+const LW=16,LH=LW/LR;
+function lay(lines){const top=lines.length>1?1.3:2.1;return{ly:top,ty:lines.map((_,i)=>top+LH+3.6+i*1.75)}}
+function svgLogo(n){const ln=wrap(n),g=lay(ln);return `<svg viewBox="0 0 ${W} ${H}"><image href="${LOGO}" x="${(W-LW)/2}" y="${g.ly}" width="${LW}" height="${LH.toFixed(3)}"/>${ln.map((t,i)=>`<text x="${W/2}" y="${g.ty[i].toFixed(2)}" text-anchor="middle" font-size="1.62" font-family="Helvetica,Arial" fill="#000">${esc(t)}</text>`).join('')}</svg>`}
+const store=()=>{const e=document.querySelector('input[name=store]:checked');return e?e.value:'dm'};
+const LW2=18,LH2=LW2/LR;
+function wrap2(n){n=n.replace(' / ',' · ');const w=n.split(' '),out=[];let cur='';for(const x of w){if((cur+' '+x).trim().length>24&&cur){out.push(cur);cur=x}else cur=(cur+' '+x).trim()}if(cur)out.push(cur);if(out.length>2){out.length=2;out[1]=out[1].slice(0,22)+'…'}return out}
+function lay2(ln){const py=ln.length>1?5.0:5.9;return{py,ty:ln.map((_,i)=>py+3.0+i*2.05)}}
+function svgLogoOnly(){return `<svg viewBox="0 0 ${W} ${H}"><image href="${LOGO}" x="${(W-LW2)/2}" y="${((H-LH2)/2).toFixed(3)}" width="${LW2}" height="${LH2.toFixed(3)}"/></svg>`}
+function svgPriceName(p,n){const ln=wrap2(n),g=lay2(ln);return `<svg viewBox="0 0 ${W} ${H}"><text x="${W/2}" y="${g.py}" text-anchor="middle" font-size="3.53" font-weight="700" font-family="Helvetica,Arial">${esc(money(p))}</text>${ln.map((t,i)=>`<text x="${W/2}" y="${g.ty[i].toFixed(2)}" text-anchor="middle" font-size="1.94" font-family="Helvetica,Arial" fill="#000">${esc(t)}</text>`).join('')}</svg>`}
+function svg(c,p){
+  const r=runs(c).map(([x,w,g])=>`<rect x="${x.toFixed(3)}" y="${YT}" width="${w.toFixed(3)}" height="${((g?YG:YB)-YT).toFixed(2)}"/>`).join('');
+  const t=`<text x="${X0-0.5}" y="${TY}" text-anchor="end">${c[0]}</text><text x="${X0+24*M}" y="${TY}" text-anchor="middle">${c.slice(1,7)}</text><text x="${X0+71*M}" y="${TY}" text-anchor="middle">${c.slice(7)}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" aria-label="${esc(c)}"><text x="12.5" y="${PY}" text-anchor="middle" font-size="2.68" font-weight="700" font-family="Helvetica,Arial">${esc(money(p))}</text><g fill="#000">${r}</g><g font-size="1.55" font-family="Helvetica,Arial" fill="#000">${t}</g></svg>`;
+}
+
+const dxMm=()=>{const e=document.getElementById('dx'),v=e?parseFloat(e.value):-1;return isFinite(v)&&Math.abs(v)<=5?v:-1};
+const thin=()=>{const e=document.getElementById('thin');return !e||e.checked};
+const sepMm=()=>{const v=parseFloat($('sep').value);return isFinite(v)&&v>=0&&v<=10?v:0};
+let cart=[];try{cart=JSON.parse(localStorage.getItem('sll-dymo')||'[]').filter(x=>BY.has(x.c))}catch(e){cart=[]}
+const save=()=>{try{localStorage.setItem('sll-dymo',JSON.stringify(cart))}catch(e){}};
+function add(c,n=1){const it=cart.find(x=>x.c===c);if(it)it.n+=n;else cart.push({c,n});draw()}
+function msg(t){$('msg').textContent=t}
+
+function search(){
+  const q=norm($('q').value.trim());
+  if(!q){$('res').innerHTML='';return[]}
+  const words=q.split(/\s+/);
+  const hits=D.filter(r=>r[0].includes(q)||words.every(w=>norm(r[1]).includes(w))).slice(0,40);
+  $('res').innerHTML=hits.length?hits.map(r=>`<li><span>${esc(r[1])}${ST[r[3]]?`<span class="tag">${ST[r[3]]}</span>`:''}<small class="num">${r[0]} · ${esc(money(r[2]))}</small></span><button class="add" type="button" data-c="${r[0]}" aria-label="Agregar">+</button></li>`).join(''):'<li><span class="hint">Sin resultados.</span></li>';
+  return hits;
+}
+function draw(){
+  save();
+  $('thin').disabled=store()!=='dm';
+  {const two=$('wl').checked,ph=two?2*H+sepMm():H,sw=+$('rot').value%180;$('psz').textContent=`Papel: ${sw?ph:W} × ${sw?W:ph} mm`}
+  const total=cart.reduce((a,x)=>a+x.n,0);
+  const two=$('wl').checked;$('tot').textContent=(total===1?'1 etiqueta':`${total} etiquetas`)+'';
+  $('pdf').disabled=!total;
+  $('cart').innerHTML=cart.length?cart.map((x,i)=>{const r=BY.get(x.c);return `<li><span>${esc(r[1])}<small class="num">${r[0]} · ${esc(money(r[2]))}</small></span><span class="qty"><button type="button" data-d="${i}" aria-label="Menos">−</button><input inputmode="numeric" value="${x.n}" data-i="${i}" aria-label="Cantidad"><button type="button" data-u="${i}" aria-label="Más">+</button></span><button class="x" type="button" data-r="${i}" aria-label="Quitar">✕</button></li>`}).join(''):'<p class="empty">Todavía no hay productos en el despacho.</p>';
+  const lab=[];for(const x of cart){for(let k=0;k<x.n&&lab.length<60;k++)lab.push(x)}
+  $('roll').innerHTML=lab.length?lab.map(x=>{const r=BY.get(x.c),dm=store()==='dm';const a=`<div class="lbl">${dm?svg(x.c,r[2]):svgPriceName(r[2],r[1])}</div>`;if(!two)return a;const b=`<div class="lbl">${dm?svgLogo(r[1]):svgLogoOnly()}</div>`;const gp=`<div class="gap" style="height:${(sepMm()/W*100).toFixed(2)}cqw"></div>`;return `<div class="pair" style="container-type:inline-size">${$('lf').checked?b+gp+a:a+gp+b}</div>`}).join('')+(total>60?`<p class="rollEmpty">+ ${total-60} etiquetas más en el PDF</p>`:''):'<p class="rollEmpty">Aquí aparecen las etiquetas a escala.</p>';
+}
+
+$('q').addEventListener('input',search);
+$('f').addEventListener('submit',e=>{e.preventDefault();const v=$('q').value.trim();
+  if(/^\d{13}$/.test(v)){if(BY.has(v)){add(v);msg('Agregado: '+BY.get(v)[1])}else msg(valid(v)?'Ese código no está en el catálogo.':'Código inválido.');$('q').value='';search();return}
+  const h=search();if(h[0]){add(h[0][0]);msg('Agregado: '+h[0][1])}});
+$('res').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){add(b.dataset.c);msg('Agregado: '+BY.get(b.dataset.c)[1])}});
+$('cart').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.d!==undefined){const x=cart[+t.dataset.d];x.n=Math.max(1,x.n-1)}
+  if(t.dataset.u!==undefined)cart[+t.dataset.u].n++;
+  if(t.dataset.r!==undefined)cart.splice(+t.dataset.r,1);draw()});
+$('cart').addEventListener('change',e=>{const i=e.target.dataset.i;if(i===undefined)return;const n=parseInt(e.target.value,10);if(n>0)cart[+i].n=Math.min(n,999);else cart.splice(+i,1);draw()});
+for(const e of document.querySelectorAll('input[name=store]'))e.addEventListener('change',()=>{try{localStorage.setItem('sll-store',store())}catch(_){}draw()});
+$('wl').addEventListener('change',draw);$('sep').addEventListener('input',draw);$('thin').addEventListener('change',draw);$('rot').addEventListener('change',e=>{try{localStorage.setItem('sll-rot',e.target.value)}catch(_){}draw()});$('lf').addEventListener('change',draw);
+$('clr').addEventListener('click',()=>{cart=[];draw();msg('')});
+$('pasteBtn').addEventListener('click',()=>{let ok=0,bad=[];
+  for(const line of $('paste').value.split(/\r?\n/)){const t=line.trim();if(!t)continue;const m=t.match(/(\d{13})\D*(\d{0,4})/);
+    if(m&&BY.has(m[1])){add(m[1],Math.max(1,parseInt(m[2]||'1',10)));ok++}else bad.push(t.slice(0,30))}
+  msg(`${ok} línea(s) agregadas`+(bad.length?` · no reconocidas: ${bad.join(', ')}`:''));if(!bad.length)$('paste').value=''});
+
+const rotLogo={};
+function logoRot(r){if(!r)return LOGO;if(rotLogo[r])return rotLogo[r];const im=$('logoImg'),c=document.createElement('canvas'),sw=r%180;c.width=sw?im.naturalHeight:im.naturalWidth;c.height=sw?im.naturalWidth:im.naturalHeight;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.translate(c.width/2,c.height/2);x.rotate(r*Math.PI/180);x.drawImage(im,-im.naturalWidth/2,-im.naturalHeight/2);return rotLogo[r]=c.toDataURL('image/png')}
+function buildPdf(){
+  const {jsPDF}=window.jspdf,two=$('wl').checked,top=$('lf').checked,gap=sepMm(),PH=two?2*H+gap:H,rot=+$('rot').value;
+  const sw=rot%180,PW=sw?PH:W,PG=sw?W:PH;
+  const doc=new jsPDF({orientation:PW>PG?'l':'p',unit:'mm',format:[PW,PG]});let first=true;
+  const DX=dxMm(),T=(x0,y,x=x0+DX)=>rot===90?[PH-y,x]:rot===180?[W-x,PH-y]:rot===270?[y,W-x]:[x,y];
+  const ANG={0:0,90:-90,180:180,270:90}[rot];
+  const rect=(x,y,w,h)=>{const [x1,y1]=T(x,y),[x2,y2]=T(x+w,y+h);doc.rect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1),'F')};
+  const txt=(t,x,y,al)=>{const tw=doc.getTextWidth(t),xs=al==='center'?x-tw/2:al==='right'?x-tw:x;const [px,py]=T(xs,y);doc.text(t,px,py,{angle:ANG})};
+  const img=(x,y,w,h)=>{const [x1,y1]=T(x,y),[x2,y2]=T(x+w,y+h);doc.addImage(logoRot(rot),'PNG',Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1))};
+  const dm=store()==='dm';
+  const logoOnly=oy=>img((W-LW2)/2,oy+(H-LH2)/2,LW2,LH2);
+  const priceName=(pr,n,oy)=>{const ln=wrap2(n),g=lay2(ln);doc.setFont('helvetica','bold');doc.setFontSize(10);txt(money(pr),W/2,oy+g.py,'center');doc.setFont('helvetica','normal');doc.setFontSize(5.5);ln.forEach((t,i)=>txt(t,W/2,oy+g.ty[i],'center'))};
+  const logo=(n,oy)=>{const ln=wrap(n),g=lay(ln);img((W-LW)/2,oy+g.ly,LW,LH);doc.setFont('helvetica','normal');doc.setFontSize(4.6);ln.forEach((t,i)=>txt(t,W/2,oy+g.ty[i],'center'))};
+  const code=(c,pr,oy)=>{doc.setFont('helvetica','bold');doc.setFontSize(7.6);txt(money(pr),W/2,oy+PY,'center');
+    for(const [bx,bw,g] of runs(c))rect(bx,oy+YT,bw,(g?YG:YB)-YT);
+    doc.setFont('helvetica','normal');doc.setFontSize(4.4);
+    txt(c[0],X0-0.5,oy+TY,'right');txt(c.slice(1,7),X0+24*M,oy+TY,'center');txt(c.slice(7),X0+71*M,oy+TY,'center')};
+  for(const x of cart){const r=BY.get(x.c);for(let k=0;k<x.n;k++){
+    if(!first)doc.addPage([PW,PG],PW>PG?'l':'p');first=false;
+    const face=oy=>dm?code(x.c,r[2],oy):priceName(r[2],r[1],oy);
+    if(!two){face(0);continue}
+    const lo=top?0:H+gap,co=top?H+gap:0;if(dm)logo(r[1],lo);else logoOnly(lo);face(co);
+  }}
+  return doc.output('arraybuffer');
+}
+let dl=null;
+if(window.claude&&claude.use)claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
+$('pdf').addEventListener('click',async()=>{
+  if(!window.jspdf){msg('No cargó el generador de PDF. Recarga la página.');return}
+  try{const d=new Date(),f=`etiquetas-sll-${store()==='dm'?'dulce-menta':'otros'}-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.pdf`,blob=new Blob([buildPdf()],{type:'application/pdf'});
+    if(dl){await dl.save({filename:f,data:blob})}else{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=f;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+    msg('PDF listo: '+f)}
+  catch(e){msg('No se descargó el PDF. Intenta de nuevo.')}
+});
+$('logoImg').src=LOGO;try{const st=localStorage.getItem('sll-store');if(st){const e=document.querySelector(`input[name=store][value=${st==='ot'?'ot':'dm'}]`);if(e)e.checked=true}}catch(_){}try{const r=localStorage.getItem('sll-rot');if(r)$('rot').value=r}catch(_){}
+draw();
+}
+</script>
+</body>
+</html>
