@@ -233,32 +233,56 @@ const SKU2=Object.fromEntries(Object.entries(MAP.sku).map(([k,v])=>[k.replace(/-
 const loadJs=u=>new Promise((ok,ko)=>{const t=document.createElement('script');t.src=u;t.onload=ok;t.onerror=ko;document.head.appendChild(t)});
 let pdfReady=null;
 function needPdf(){if(!pdfReady){const b='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';pdfReady=loadJs(b+'pdf.min.js').then(()=>loadJs(b+'pdf.worker.min.js')).then(()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc=b+'pdf.worker.min.js'})}return pdfReady}
-function parseTransfer(items){
-  const S=items.map(x=>x.trim()).filter(Boolean),out=[],bad=[];let shown=null,total=null,name='';
-  for(const t of S){let m=t.match(/Mostrando\s+(\d+)\s+de\s+(\d+)/i);if(m)shown=[+m[1],+m[2]];m=t.match(/·\s*(\d+)\s+unidades?/i);if(m&&total===null)total=+m[1];if(!name&&/^#T\d+$/.test(t))name=t}
-  const skuLike=t=>/^[A-Z0-9][A-Z0-9-]{2,}$/.test(t)&&/\d/.test(t)&&/[A-Z]/.test(t);
-  for(let i=1;i<S.length;i++){
-    if(!/^\d{1,4}$/.test(S[i]))continue;
-    const p1=S[i-1]||'',p2=S[i-2]||'',p3=S[i-3]||'';
-    if(!skuLike(p1)&&!MAP.tv[p2+'|'+p1]&&!MAP.tv[p1+'|Default Title'])continue;
-    const q=+S[i];let c=null,label=p2;
-    const tries=skuLike(p1)?[[p3,p2],[p2,'Default Title'],[p2,'']]:[[p2,p1],[p1,'Default Title']];
-    for(const [t,v] of tries){if(MAP.tv[t+'|'+v]){c=MAP.tv[t+'|'+v];label=t+(v&&v!=='Default Title'?' – '+v:'');break}}
-    if(!c&&skuLike(p1))c=MAP.sku[p1]||SKU2[p1]||null;
-    if(c&&BY.has(c))out.push({c,n:q});else bad.push(`${skuLike(p1)?p3+' '+p2:p2+' '+p1} (${q})`.trim());
+function toLines(items){
+  const pages=new Map();for(const it of items){if(!it.s.trim())continue;if(!pages.has(it.p))pages.set(it.p,[]);pages.get(it.p).push(it)}
+  const lines=[];
+  for(const [,arr] of [...pages].sort((a,b)=>a[0]-b[0])){
+    arr.sort((a,b)=>b.y-a.y||a.x-b.x);const rows=[];
+    for(const it of arr){const r=rows.find(r=>Math.abs(r.y-it.y)<=2.5);if(r)r.items.push(it);else rows.push({y:it.y,items:[it]})}
+    rows.sort((a,b)=>b.y-a.y);
+    for(const r of rows){r.items.sort((a,b)=>a.x-b.x);let t='',end=null;for(const it of r.items){if(end!==null)t+=(it.x-end>1.2?' ':'');t+=it.s;end=it.x+it.w}lines.push(t.replace(/\s+/g,' ').trim())}
   }
-  return {out,bad,shown,total,name};
+  return lines.filter(Boolean);
+}
+const TITLES=new Map();for(const k of Object.keys(MAP.tv)){const i=k.indexOf('|'),t=k.slice(0,i),v=k.slice(i+1);if(!TITLES.has(t))TITLES.set(t,[]);TITLES.get(t).push(v)}
+function parseTransfer(L){
+  const out=[],bad=[];let shown=null,total=null,nprod=null,name='';
+  const all=L.join(' ');let m;
+  if(m=all.match(/Mostrando\s+(\d+)\s+de\s+(\d+)/i))shown=[+m[1],+m[2]];
+  if(m=all.match(/·\s*(\d+)\s+unidades?/i))total=+m[1];
+  if(m=all.match(/aceptado\s+(\d+)\s+productos?\s*[\(V]\s*(\d+)/i))nprod=+m[1];
+  if(m=all.match(/#T\d{3,}/))name=m[0];
+  const isTitle=i=>TITLES.has(L[i])?1:(L[i+1]&&TITLES.has(L[i]+' '+L[i+1])?2:0);
+  for(let i=0;i<L.length;i++){
+    const k=isTitle(i);if(!k)continue;
+    const title=k===2?L[i]+' '+L[i+1]:L[i];i+=k-1;
+    let q=null,vline=null;const win=[];
+    for(let j=i+1;j<Math.min(L.length,i+8);j++){
+      if(isTitle(j))break;const t=L[j];win.push(t);
+      if(m=t.match(/^Aceptado\s+(\d{1,4})\b/i)){q=+m[1];continue}
+      if(/^(Bodega|El |En tránsito|Recibido|Rechazado)/i.test(t))continue;
+      if(q===null&&(m=t.match(/^(\d{1,4})(\s|$)/))){q=+m[1];continue}
+      if(vline===null)vline=t;
+    }
+    let c=null;const vs=TITLES.get(title)||[];
+    for(const t of win){const cand=vs.filter(v=>t===v||t.startsWith(v+' ')).sort((a,b)=>b.length-a.length);if(cand.length){c=MAP.tv[title+'|'+cand[0]];vline=t;break}}
+    if(!c)for(const t of win){for(const tok of t.split(' ')){const x=MAP.sku[tok]||SKU2[tok];if(x){c=x;break}}if(c)break}
+    if(!c&&vs.length===1)c=MAP.tv[title+'|'+vs[0]];
+    if(c&&BY.has(c)&&q)out.push({c,n:q});else bad.push(`${title}${vline?' – '+vline:''}${q?' ('+q+')':''}`);
+  }
+  return {out,bad,shown,total,nprod,name};
 }
 async function readTransfer(file){
   const box=$('trMsg');box.textContent='Leyendo el PDF…';
   try{await needPdf();const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;const all=[];
-    for(let p=1;p<=doc.numPages;p++){const tc=await (await doc.getPage(p)).getTextContent();for(const it of tc.items)all.push(it.str)}
-    const r=parseTransfer(all);
+    for(let p=1;p<=doc.numPages;p++){const tc=await (await doc.getPage(p)).getTextContent();for(const it of tc.items)all.push({s:it.str,x:it.transform[4],y:it.transform[5],w:it.width||0,p})}
+    const r=parseTransfer(toLines(all));
     if(!r.out.length){box.innerHTML='<p class="warn">No encontré productos en este PDF. ¿Es el PDF de una transferencia de Shopify?</p>';return}
     cart=[];for(const x of r.out)add(x.c,x.n);
     const units=r.out.reduce((a,x)=>a+x.n,0),h=[];
     h.push(`<p><b>${esc(r.name||'Traslado')}</b>: ${r.out.length} producto(s), ${units} etiqueta(s) cargadas.</p>`);
     if(r.shown&&r.shown[0]<r.shown[1])h.push(`<p class="warn">El PDF solo muestra ${r.shown[0]} de ${r.shown[1]} productos. En Shopify da clic en «Mostrar ${r.shown[1]-r.shown[0]} más» antes de guardar el PDF, o agrega los que faltan a mano.</p>`);
+    if(r.nprod!==null&&r.nprod>r.out.length+r.bad.length&&!(r.shown&&r.shown[0]<r.shown[1]))h.push(`<p class="warn">La transferencia tiene ${r.nprod} productos y el PDF solo trae ${r.out.length+r.bad.length}. En Shopify da clic en «Mostrar más» hasta ver todos antes de guardar el PDF.</p>`);
     if(r.total!==null&&r.total!==units)h.push(`<p class="warn">La transferencia dice ${r.total} unidades y cargué ${units}. Revisa la lista.</p>`);
     if(r.bad.length)h.push(`<p class="warn">No reconocí:</p><ul>${r.bad.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`);
     box.innerHTML=h.join('');
