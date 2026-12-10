@@ -71,6 +71,8 @@ textarea{width:100%;min-height:110px;border-radius:10px;border:1px solid var(--l
     <details id="trBox" open>
       <summary>Subir traslado de Shopify (PDF)</summary>
       <label class="drop" id="drop"><input type="file" id="trFile" accept="application/pdf,.pdf" hidden><b>Escoge o arrastra el PDF del traslado</b><span class="hint">En Shopify: abre la transferencia, da clic en «Mostrar más» hasta ver todos los productos y guárdala como PDF (Cmd + P → PDF → Guardar como PDF).</span></label>
+      <textarea id="trText" placeholder="…o pega aquí el texto de la transferencia: en Shopify da clic en «Mostrar más» hasta ver todo, luego Cmd + A y Cmd + C."></textarea>
+      <div class="bar"><span class="hint">El texto copiado siempre trae la lista completa.</span><button id="trTextBtn" type="button">Leer texto</button></div>
       <div id="trMsg" class="trmsg" role="status"></div>
     </details>
     <details>
@@ -273,22 +275,25 @@ function parseTransfer(L){
   }
   return {out,bad,shown,total,nprod,name};
 }
+function showTransfer(r,box){
+    if(!r.out.length){box.innerHTML='<p class="warn">No encontré productos en este traslado. ¿Es una transferencia de Shopify?</p>';return}
+    cart=[];for(const x of r.out)add(x.c,x.n);
+    const units=r.out.reduce((a,x)=>a+x.n,0),h=[];
+    h.push(`<p><b>${esc(r.name||'Traslado')}</b>: ${r.out.length} producto(s), ${units} etiqueta(s) cargadas.</p>`);
+    if(r.shown&&r.shown[0]<r.shown[1])h.push(`<p class="warn">El PDF solo muestra ${r.shown[0]} de ${r.shown[1]} productos. En Shopify da clic en «Mostrar ${r.shown[1]-r.shown[0]} más» antes de guardar el PDF o copiar el texto, o agrega los que faltan a mano.</p>`);
+    if(r.nprod!==null&&r.nprod>r.out.length+r.bad.length&&!(r.shown&&r.shown[0]<r.shown[1]))h.push(`<p class="warn">La transferencia tiene ${r.nprod} productos y solo encontré ${r.out.length+r.bad.length}. En Shopify da clic en «Mostrar más» hasta ver todos antes de guardar el PDF o copiar el texto.</p>`);
+    if(r.total!==null&&r.total!==units)h.push(`<p class="warn">La transferencia dice ${r.total} unidades y cargué ${units}. Revisa la lista.</p>`);
+    if(r.bad.length)h.push(`<p class="warn">No reconocí:</p><ul>${r.bad.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`);
+    box.innerHTML=h.join('');
+}
 async function readTransfer(file){
   const box=$('trMsg');box.textContent='Leyendo el PDF…';
   try{await needPdf();const doc=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;const all=[];
     for(let p=1;p<=doc.numPages;p++){const tc=await (await doc.getPage(p)).getTextContent();for(const it of tc.items)all.push({s:it.str,x:it.transform[4],y:it.transform[5],w:it.width||0,p})}
-    const r=parseTransfer(toLines(all));
-    if(!r.out.length){box.innerHTML='<p class="warn">No encontré productos en este PDF. ¿Es el PDF de una transferencia de Shopify?</p>';return}
-    cart=[];for(const x of r.out)add(x.c,x.n);
-    const units=r.out.reduce((a,x)=>a+x.n,0),h=[];
-    h.push(`<p><b>${esc(r.name||'Traslado')}</b>: ${r.out.length} producto(s), ${units} etiqueta(s) cargadas.</p>`);
-    if(r.shown&&r.shown[0]<r.shown[1])h.push(`<p class="warn">El PDF solo muestra ${r.shown[0]} de ${r.shown[1]} productos. En Shopify da clic en «Mostrar ${r.shown[1]-r.shown[0]} más» antes de guardar el PDF, o agrega los que faltan a mano.</p>`);
-    if(r.nprod!==null&&r.nprod>r.out.length+r.bad.length&&!(r.shown&&r.shown[0]<r.shown[1]))h.push(`<p class="warn">La transferencia tiene ${r.nprod} productos y el PDF solo trae ${r.out.length+r.bad.length}. En Shopify da clic en «Mostrar más» hasta ver todos antes de guardar el PDF.</p>`);
-    if(r.total!==null&&r.total!==units)h.push(`<p class="warn">La transferencia dice ${r.total} unidades y cargué ${units}. Revisa la lista.</p>`);
-    if(r.bad.length)h.push(`<p class="warn">No reconocí:</p><ul>${r.bad.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`);
-    box.innerHTML=h.join('');
+    showTransfer(parseTransfer(toLines(all)),box);
   }catch(e){box.innerHTML='<p class="warn">No pude leer el PDF. Revisa tu conexión a internet e intenta de nuevo.</p>'}
 }
+$('trTextBtn').addEventListener('click',()=>{const t=$('trText').value;if(!t.trim())return;const L=t.split(/\r?\n|\t/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);showTransfer(parseTransfer(L),$('trMsg'))});
 $('trFile').addEventListener('change',e=>{const f=e.target.files[0];if(f)readTransfer(f);e.target.value=''});
 const dz=$('drop');['dragover','dragenter'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over')}));
 ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,()=>dz.classList.remove('over')));
