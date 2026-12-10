@@ -94,7 +94,7 @@ textarea{width:100%;min-height:110px;border-radius:10px;border:1px solid var(--l
   <section class="card">
     <h2>2 · Revisa y descarga</h2>
     <div class="seg" role="radiogroup" aria-label="Almacén"><label><input type="radio" name="store" value="dm" checked><span><b>Dulce Menta</b><small>Logo + nombre · precio + código de barras</small></span></label><label><input type="radio" name="store" value="ot"><span><b>Otros almacenes</b><small>Logo · precio + nombre, sin código</small></span></label></div>
-    <div class="opts"><label><input type="checkbox" id="wl" checked> Las dos caras en la misma etiqueta</label><label><input type="checkbox" id="lf" checked> Logo arriba</label><label>Separación entre caras <input id="sep" type="number" min="0" max="10" step="0.5" value="0" style="width:64px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);text-align:center"> mm</label><label>Rotación <select id="rot" style="height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px"><option value="0">0°</option><option value="90" selected>90°</option><option value="180">180°</option><option value="270">270°</option></select></label><label><input type="checkbox" id="thin" checked> Adelgazar barras</label><label>Correr a los lados <input id="dx" type="number" min="-5" max="5" step="0.25" value="-1" style="width:70px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);text-align:center"> mm</label><span class="hint" id="psz" style="margin:0;align-self:center"></span></div>
+    <div class="opts"><label><input type="checkbox" id="wl" checked> Las dos caras en la misma etiqueta</label><label><input type="checkbox" id="lf" checked> Logo arriba</label><label>Separación entre caras <input id="sep" type="number" min="0" max="10" step="0.5" value="0" style="width:64px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);text-align:center"> mm</label><label>Rotación <select id="rot" style="height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 8px"><option value="0">0°</option><option value="90" selected>90°</option><option value="180">180°</option><option value="270">270°</option></select></label><label><input type="checkbox" id="thin" checked> Adelgazar barras</label><label>Correr a los lados <input id="dx" type="number" min="-5" max="5" step="0.25" value="-1" style="width:70px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);text-align:center"> mm</label><label>Subir / bajar <input id="dy" type="number" min="-5" max="5" step="0.25" value="-0.8" style="width:70px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);text-align:center"> mm</label><span class="hint" id="psz" style="margin:0;align-self:center"></span></div>
     <img id="logoImg" alt="" hidden>
     <div class="roll" id="roll"><p class="rollEmpty">Aquí aparecen las etiquetas a escala.</p></div>
     <ul class="cart" id="cart"></ul>
@@ -145,6 +145,7 @@ function svg(c,p){
   return `<svg viewBox="0 0 ${W} ${H}" aria-label="${esc(c)}"><text x="12.5" y="${PY}" text-anchor="middle" font-size="2.68" font-weight="700" font-family="Helvetica,Arial">${esc(money(p))}</text><g fill="#000">${r}</g><g font-size="1.55" font-family="Helvetica,Arial" fill="#000">${t}</g></svg>`;
 }
 
+const dyMm=()=>{const e=document.getElementById('dy'),v=e?parseFloat(e.value):-0.8;return isFinite(v)&&Math.abs(v)<=5?v:-0.8};
 const dxMm=()=>{const e=document.getElementById('dx'),v=e?parseFloat(e.value):-1;return isFinite(v)&&Math.abs(v)<=5?v:-1};
 const thin=()=>{const e=document.getElementById('thin');return !e||e.checked};
 const sepMm=()=>{const v=parseFloat($('sep').value);return isFinite(v)&&v>=0&&v<=10?v:0};
@@ -197,7 +198,7 @@ function buildPdf(){
   const {jsPDF}=window.jspdf,two=$('wl').checked,top=$('lf').checked,gap=sepMm(),PH=two?2*H+gap:H,rot=+$('rot').value;
   const sw=rot%180,PW=sw?PH:W,PG=sw?W:PH;
   const doc=new jsPDF({orientation:PW>PG?'l':'p',unit:'mm',format:[PW,PG]});let first=true;
-  const DX=dxMm(),T=(x0,y,x=x0+DX)=>rot===90?[PH-y,x]:rot===180?[W-x,PH-y]:rot===270?[y,W-x]:[x,y];
+  const DX=dxMm(),DY=dyMm(),T=(x0,y0,x=x0+DX,y=y0+DY)=>rot===90?[PH-y,x]:rot===180?[W-x,PH-y]:rot===270?[y,W-x]:[x,y];
   const ANG={0:0,90:-90,180:180,270:90}[rot];
   const rect=(x,y,w,h)=>{const [x1,y1]=T(x,y),[x2,y2]=T(x+w,y+h);doc.rect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1),'F')};
   const txt=(t,x,y,al)=>{const tw=doc.getTextWidth(t),xs=al==='center'?x-tw/2:al==='right'?x-tw:x;const [px,py]=T(xs,y);doc.text(t,px,py,{angle:ANG})};
@@ -292,6 +293,7 @@ $('trFile').addEventListener('change',e=>{const f=e.target.files[0];if(f)readTra
 const dz=$('drop');['dragover','dragenter'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('over')}));
 ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,()=>dz.classList.remove('over')));
 dz.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)readTransfer(f)});
+for(const id of ['dx','dy']){try{const v=localStorage.getItem('sll-'+id);if(v!==null)$(id).value=v}catch(_){}$(id).addEventListener('change',e=>{try{localStorage.setItem('sll-'+id,e.target.value)}catch(_){}})}
 $('logoImg').src=LOGO;try{const st=localStorage.getItem('sll-store');if(st){const e=document.querySelector(`input[name=store][value=${st==='ot'?'ot':'dm'}]`);if(e)e.checked=true}}catch(_){}try{const r=localStorage.getItem('sll-rot');if(r)$('rot').value=r}catch(_){}
 draw();
 }
